@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Inventory</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-title">
+        <strong>Evidence Inventory</strong>
+        <span>Encrypted evidence catalog with OCR metadata</span>
+    </div>
+    <div class="topbar-actions">
+        <span class="role-badge role-{{ role }}">{{ role.replace('_', ' ').title() }}</span>
+        <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+    </div>
+</header>
+
+<div class="dashboard">
+
+    <div class="dashboard-header">
+        <div>
+            <h2>Evidence Inventory</h2>
+            <p class="dashboard-subline">Review uploaded artifacts, OCR outcomes, and encrypted storage metadata.</p>
+        </div>
+        <div class="dashboard-meta">
+            <span class="mono-chip">{{ user }}</span>
+            <span class="mono-chip">{{ evidence|length }} record(s)</span>
+        </div>
+    </div>
+
+    {% if evidence %}
+        <div class="table-container">
+            <table class="evidence-table">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Uploaded By</th>
+                        <th>Upload Time</th>
+                        <th>Encryption</th>
+                        <th>OCR</th>
+                        <th>Extracted Text (Preview)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in evidence %}
+                    <tr>
+                        <td><strong>{{ item.filename }}</strong></td>
+                        <td>{{ item.uploaded_by }}</td>
+                        <td><small>{{ item.upload_time }}</small></td>
+                        <td><span class="encryption-badge">{{ item.encryption_algo }}</span></td>
+                        <td>
+                            <small>{{ item.ocr_status }}</small>
+                            {% if item.ocr_engine != "N/A" %}
+                            <br><small>{{ item.ocr_engine }}</small>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ item.ocr_excerpt or "-" }}</small></td>
+                        <td>
+                            <a href="/download/{{ item.id }}" class="btn btn-primary btn-small">Download</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-error">No evidence on file yet.</div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>

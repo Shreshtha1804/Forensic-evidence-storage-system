@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-title">
+        <strong>Audit Intelligence</strong>
+        <span>Chain-of-custody trace explorer</span>
+    </div>
+    <div class="topbar-actions">
+        {% if session.get('role') %}
+        <span class="role-badge role-{{ session.get('role') }}">{{ session.get('role').replace('_', ' ').title() }}</span>
+        {% endif %}
+        <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+    </div>
+</header>
+
+<div class="dashboard">
+
+    <div class="dashboard-header">
+        <div>
+            <h2>Chain-of-Custody Audit Logs</h2>
+            <p class="dashboard-subline">Filter by principal, event, evidence artifact, or outcome status.</p>
+        </div>
+        <div class="topbar-actions">
+            <a href="/logs/export?user={{ filter_user }}&action={{ filter_action }}&evidence={{ filter_evidence }}&status={{ filter_status }}" class="btn btn-secondary">Export CSV</a>
+            <span class="mono-chip">{{ total_count }} record(s)</span>
+        </div>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input name="user" placeholder="Filter by user" value="{{ filter_user }}">
+        <input name="action" placeholder="Filter by action (LOGIN, UPLOAD, VERIFY, DOWNLOAD, etc.)" value="{{ filter_action }}">
+        <input name="evidence" placeholder="Filter by evidence filename" value="{{ filter_evidence }}">
+        <select name="status">
+            <option value="">All Status</option>
+            <option value="success" {% if filter_status == 'success' %}selected{% endif %}>Success</option>
+            <option value="failure" {% if filter_status == 'failure' %}selected{% endif %}>Failure</option>
+            <option value="warning" {% if filter_status == 'warning' %}selected{% endif %}>Warning</option>
+        </select>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <a href="/logs" class="btn btn-secondary">Clear</a>
+        </div>
+    </form>
+
+    {% if logs %}
+        <div class="table-container">
+            <table class="logs-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                        <th>Status</th>
+                        <th>Evidence</th>
+                        <th>Source IP</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td><small>{{ log.timestamp }}</small></td>
+                        <td><strong>{{ log.username }}</strong></td>
+                        <td>{{ log.role }}</td>
+                        <td><code>{{ log.action }}</code></td>
+                        <td><span class="status-badge status-{{ log.status }}">{{ log.status }}</span></td>
+                        <td>
+                            {% if log.evidence_filename %}
+                            <small>{{ log.evidence_filename }}</small>
+                            {% else %}
+                            <em>—</em>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ log.ip }}</small></td>
+                        <td><small>{{ log.details }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-error">No audit log entries match the current filter.</div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>

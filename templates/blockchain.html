@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Hash Blockchain</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-title">
+        <strong>Blockchain Ledger</strong>
+        <span>Cryptographic chain validation and anchoring</span>
+    </div>
+    <div class="topbar-actions">
+        <span class="role-badge role-{{ role }}">{{ role.replace('_', ' ').title() }}</span>
+        <a href="/logout" class="btn btn-secondary">Logout</a>
+    </div>
+</header>
+
+<div class="dashboard">
+    <div class="dashboard-header">
+        <div>
+            <h2>Evidence Hash Blockchain</h2>
+            <p class="dashboard-subline">Cryptographically signed ledger of evidence ID to SHA-256 anchors.</p>
+        </div>
+        <div class="dashboard-meta">
+            <a href="/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="chain-status">
+            <div class="status-card">
+                <strong>Chain Length</strong>
+                <div class="status-big">{{ chain_length }}</div>
+            </div>
+            <div class="status-card">
+                <strong>Chain Integrity</strong>
+                <span class="status-badge {% if is_valid %}status-success{% else %}status-failure{% endif %}">
+                    {% if is_valid %}Valid{% else %}Invalid{% endif %}
+                </span>
+            </div>
+            <div class="status-card">
+                <strong>Status Message</strong>
+                <div class="section-note">{{ validation_message }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-header">Public Key (External Verification)</div>
+        <div class="section-body">
+            <label>Ed25519 Public Key (hex)</label>
+            <div class="code-block">{{ public_key_hex }}</div>
+            <p class="section-note">Share this key with auditors for independent chain validation.</p>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-header">Recent Blocks (Last 10)</div>
+        <div class="section-body">
+            <div class="table-container">
+                <table class="chain-table">
+                    <thead>
+                        <tr>
+                            <th>Index</th>
+                            <th>Timestamp</th>
+                            <th>Tx Count</th>
+                            <th>Hash (first 16 chars)</th>
+                            <th>Prev Hash (first 16 chars)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for block in recent_blocks %}
+                        <tr>
+                            <td><strong>{{ block.index }}</strong></td>
+                            <td><small>{{ block.timestamp }}</small></td>
+                            <td><span class="mono-chip">{{ block.transactions|length }}</span></td>
+                            <td><code>{{ block.hash[:16] }}...</code></td>
+                            <td><code>{{ block.prev_hash[:16] }}...</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-header">Anchor History (Recent 10)</div>
+        <div class="section-body">
+            <div class="table-container">
+                <table class="chain-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Chain Length</th>
+                            <th>Anchor Hash (first 16 chars)</th>
+                            <th>Created By</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if anchors %}
+                            {% for anchor in anchors %}
+                            <tr>
+                                <td><strong>{{ anchor.id }}</strong></td>
+                                <td>{{ anchor.chain_length }}</td>
+                                <td><code>{{ anchor.anchor_hash[:16] }}...</code></td>
+                                <td>{{ anchor.created_by }}</td>
+                                <td><small>{{ anchor.created_at }}</small></td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No anchors yet. Create one using the endpoint below.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% if 'manage_users' in permissions %}
+            <div class="anchor-actions">
+                <button id="create-anchor-btn" class="btn btn-warning" onclick="createAnchor()" type="button">Create Anchor</button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-header">Export & Verification APIs</div>
+        <div class="section-body">
+            <p class="section-note">Use the following endpoints for programmatic access.</p>
+            <div class="api-list">
+                <ul>
+                    <li><code>GET /api/v1/chain</code> — Export complete chain as JSON</li>
+                    <li><code>GET /api/v1/validate-chain</code> — Validate current chain state</li>
+                    <li><code>POST /api/v1/anchor</code> — Create chain anchor (admin)</li>
+                </ul>
+            </div>
+            <div class="footer-link">
+                <a href="/api/v1/chain" class="btn btn-secondary" target="_blank">View Full Chain JSON</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-link">
+        <a href="/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+
+<script>
+function createAnchor(){
+    if(!confirm('Create a new anchor for the current chain head?')) return;
+    fetch('/api/v1/anchor', { method: 'POST', credentials: 'same-origin' })
+        .then(res => res.json().then(j => ({ status: res.status, body: j })))
+        .then(({ status, body }) => {
+            if(status >= 200 && status < 300 && body.anchor_id){
+                alert('Anchor created: ID ' + body.anchor_id + '\nHash: ' + body.anchor_hash);
+                window.location.reload();
+            } else {
+                alert('Failed to create anchor: ' + (body.message || JSON.stringify(body)));
+            }
+        })
+        .catch(err => alert('Request error: ' + err));
+}
+</script>
+
+</body>
+</html>
